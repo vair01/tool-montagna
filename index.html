@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16201b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Montagna</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icona-192.png">
+<link rel="icon" href="icona-192.png">
+<style>
+:root {
+  --sfondo: #f3f1ec; --carta: #ffffff; --testo: #1d211f; --tenue: #66706b; --linea: #e3dfd6;
+  --accento: #e07a2f; --verde: #2f7d57; --blu: #3a7bd5; --rosso: #c8473a; --notte: #4b5fa8;
+  --ombra: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --sfondo: #0f1412; --carta: #18201c; --testo: #eef2ef; --tenue: #9aa6a0; --linea: #26302b;
+          --ombra: none; --notte: #8fa2ef; --blu: #6ea2ec; }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; background: var(--sfondo); color: var(--testo);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+body { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+header.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 16px 10px; background: var(--sfondo); }
+.titolo { font-size: 22px; font-weight: 700; letter-spacing: -.3px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-size: 13px;
+  font-weight: 600; background: var(--linea); color: var(--tenue); white-space: nowrap; }
+.chip::before { content: ""; width: 8px; height: 8px; border-radius: 4px; background: currentColor; }
+.chip.on { background: rgba(47,125,87,.14); color: var(--verde); }
+.chip.wait { background: rgba(224,122,47,.15); color: var(--accento); }
+.chip.demo { background: rgba(58,123,213,.14); color: var(--blu); }
+main { padding: 4px 14px 20px; max-width: 640px; margin: 0 auto; }
+h2 { font-size: 15px; font-weight: 600; color: var(--tenue); margin: 22px 4px 8px; text-transform: uppercase; letter-spacing: .4px; }
+.card { background: var(--carta); border-radius: 16px; padding: 16px; box-shadow: var(--ombra); margin-bottom: 12px; }
+.riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.riga + .riga { margin-top: 12px; }
+.tenue { color: var(--tenue); font-size: 14px; }
+.piccolo { font-size: 13px; }
+.grande { font-size: 56px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+.medio { font-size: 26px; font-weight: 650; letter-spacing: -.5px; }
+.griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.griglia .card { margin: 0; }
+.etichetta { font-size: 13px; color: var(--tenue); margin-bottom: 4px; }
+button { font: inherit; border: 0; cursor: pointer; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 15px; border-radius: 14px;
+  font-weight: 650; font-size: 17px; background: var(--accento); color: #fff; }
+.btn:disabled { opacity: .5; }
+.btn.sec { background: var(--linea); color: var(--testo); }
+.btn.picc { width: auto; padding: 9px 14px; font-size: 15px; border-radius: 10px; }
+.btn + .btn { margin-top: 10px; }
+.seg { display: flex; background: var(--linea); border-radius: 11px; padding: 3px; gap: 3px; margin-bottom: 12px; }
+.seg button { flex: 1; padding: 8px 4px; border-radius: 9px; background: transparent; color: var(--testo); font-size: 14px; font-weight: 600; }
+.seg button.att { background: var(--carta); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.interruttore { position: relative; width: 51px; height: 31px; border-radius: 16px; background: var(--linea); transition: background .2s; flex: none; }
+.interruttore::after { content: ""; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 14px; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.interruttore.on { background: var(--verde); }
+.interruttore.on::after { transform: translateX(20px); }
+.passo { display: flex; align-items: center; gap: 8px; }
+.passo button { width: 38px; height: 38px; border-radius: 10px; background: var(--linea); color: var(--testo); font-size: 22px; line-height: 1; }
+.passo span { min-width: 64px; text-align: center; font-weight: 650; font-size: 18px; }
+nav.schede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: space-around;
+  padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: var(--carta); border-top: 1px solid var(--linea); }
+nav.schede button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; background: none;
+  color: var(--tenue); font-size: 11px; font-weight: 600; }
+nav.schede button svg { width: 25px; height: 25px; }
+nav.schede button.att { color: var(--accento); }
+.grafico { position: relative; margin: 4px -4px 0; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.grafico svg { display: block; width: 100%; overflow: visible; }
+.grafico .info { position: absolute; top: -2px; right: 6px; font-size: 13px; font-weight: 600; color: var(--testo);
+  background: var(--carta); padding: 2px 8px; border-radius: 8px; pointer-events: none; }
+.vuoto { padding: 26px 8px; text-align: center; color: var(--tenue); font-size: 14px; }
+.elenco .voce { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 2px; border-bottom: 1px solid var(--linea); }
+.elenco .voce:last-child { border-bottom: 0; }
+.elenco .voce.cliccabile { cursor: pointer; }
+.badge { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: var(--linea); color: var(--tenue); white-space: nowrap; }
+.badge.notte { background: rgba(75,95,168,.14); color: var(--notte); }
+.badge.corso { background: rgba(224,122,47,.15); color: var(--accento); }
+.freccia { color: var(--tenue); font-size: 20px; }
+.avviso { background: rgba(224,122,47,.12); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-bottom: 12px; }
+.avviso.ok { background: rgba(47,125,87,.12); }
+.avviso.err { background: rgba(200,71,58,.12); }
+.barra-prog { height: 6px; border-radius: 3px; background: var(--linea); overflow: hidden; margin-top: 10px; }
+.barra-prog div { height: 100%; background: var(--accento); width: 0; transition: width .2s; }
+.toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px);
+  background: var(--testo); color: var(--carta); padding: 10px 16px; border-radius: 12px; font-size: 14px; opacity: 0;
+  transition: all .25s; pointer-events: none; z-index: 10; max-width: 90%; text-align: center; }
+.toast.vis { opacity: 1; transform: translateX(-50%) translateY(0); }
+.stat { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; text-align: center; }
+.stat div b { display: block; font-size: 18px; }
+.stat div span { font-size: 12px; color: var(--tenue); }
+input.campo { font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linea);
+  background: var(--sfondo); color: var(--testo); width: 110px; }
+.indietro { background: none; color: var(--accento); font-weight: 600; padding: 4px 0 10px; font-size: 16px; }
+ol.passi { margin: 8px 0 0; padding-left: 20px; } ol.passi li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<header class="barra">
+  <div class="titolo">Montagna</div>
+  <div id="stato" class="chip">Non collegato</div>
+</header>
+<main id="vista"></main>
+<nav class="schede" id="schede"></nav>
+<div id="toast" class="toast"></div>
+
+<script>
+"use strict";
+// =====================================================================
+//  Montagna - pagina per iPhone (Bluefy) o qualsiasi browser con Web Bluetooth
+//  Parla con lo XIAO via Bluetooth (Nordic UART) usando gli stessi comandi
+//  della seriale. Tutti i dati restano sul telefono (IndexedDB).
+// =====================================================================
+const VERSIONE_APP = "1.0";
+const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";   // telefono -> XIAO
+const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";   // XIAO -> telefono
+const FLAG_MODO_NOTTE = 1, FLAG_SIM = 2;
+const BT = navigator.bluetooth || navigator.webble || null;
+
+// ------------------------------------------------------------ stato
+const S = {
+  scheda: "adesso", collegamento: "off", info: null, infoT: 0,
+  rec: [], notti: [], eventi: [], meta: {},
+  periodoT: "7g", periodoP: "24h", notteAperta: null, scaricamento: null, offline: "verifica",
+};
+
+// ------------------------------------------------------------ formattazione
+const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
+const GIORNI = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+const due = n => String(n).padStart(2, "0");
+const f1 = (v, segno) => v == null || isNaN(v) ? "--" : ((segno && v > 0 ? "+" : "") + v.toFixed(1)).replace(".", ",").replace("-0,0", "0,0");
+const f0 = v => v == null || isNaN(v) ? "--" : String(Math.round(v));
+const ora = t => { const d = new Date(t * 1000); return due(d.getHours()) + ":" + due(d.getMinutes()); };
+const data = t => { const d = new Date(t * 1000); return d.getDate() + " " + MESI[d.getMonth()]; };
+const dataOra = t => data(t) + " " + ora(t);
+const giornoBreve = t => { const d = new Date(t * 1000); return GIORNI[d.getDay()] + " " + d.getDate(); };
+const adessoS = () => Math.floor(Date.now() / 1000);
+function fa(t) {
+  const s = adessoS() - t;
+  if (s < 60) return "adesso";
+  if (s < 3600) return Math.floor(s / 60) + " min fa";
+  if (s < 86400) return Math.floor(s / 3600) + " h fa";
+  return dataOra(t);
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("vis");
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("vis"), 2600);
+}
+
+// ------------------------------------------------------------ archivio sul telefono (IndexedDB)
+const DB = {
+  db: null,
+  apri() {
+    return new Promise(res => {
+      if (!window.indexedDB) return res(false);
+      const r = indexedDB.open("montagna", 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        d.createObjectStore("rec", { keyPath: "t" });
+        d.createObjectStore("notti", { keyPath: "inizio" });
+        d.createObjectStore("eventi", { keyPath: "id" });
+        d.createObjectStore("meta", { keyPath: "k" });
+      };
+      r.onsuccess = () => { this.db = r.result; res(true); };
+      r.onerror = () => res(false);
+    });
+  },
+  tutti(store) {
+    return new Promise(res => {
+      if (!this.db) return res([]);
+      const r = this.db.transaction(store).objectStore(store).getAll();
+      r.onsuccess = () => res(r.result || []); r.onerror = () => res([]);
+    });
+  },
+  metti(store, voci) {
+    return new Promise(res => {
+      if (!this.db || !voci.length) return res();
+      const tx = this.db.transaction(store, "readwrite"), os = tx.objectStore(store);
+      voci.forEach(v => os.put(v));
+      tx.oncomplete = () => res(); tx.onerror = () => res();
+    });
+  },
+  togli(store, chiavi) {
+    return new Promise(res => {
+      if (!this.db || !chiavi.length) return res();
+      const tx = this.db.transaction(store, "readwrite"), os = tx.objectStore(store);
+      chiavi.forEach(k => os.delete(k));
+      tx.oncomplete = () => res(); tx.onerror = () => res();
+    });
+  },
+  svuota(stores) {
+    return new Promise(res => {
+      if (!this.db) return res();
+      const tx = this.db.transaction(stores, "readwrite");
+      stores.forEach(s => tx.objectStore(s).clear());
+      tx.oncomplete = () => res(); tx.onerror = () => res();
+    });
+  },
+};
+async function setMeta(k, v) { S.meta[k] = v; await DB.metti("meta", [{ k, v }]); }
+
+async function caricaArchivio() {
+  S.rec = (await DB.tutti("rec")).sort((a, b) => a.t - b.t);
+  S.notti = (await DB.tutti("notti")).sort((a, b) => b.inizio - a.inizio);
+  S.eventi = (await DB.tutti("eventi")).sort((a, b) => b.ord - a.ord);
+  (await DB.tutti("meta")).forEach(m => S.meta[m.k] = m.v);
+}
+
+// ------------------------------------------------------------ collegamento (Bluetooth o demo)
+class Collegamento {
+  constructor() { this.buf = ""; this.dec = new TextDecoder(); this.coda = Promise.resolve(); this.attesa = null; }
+  riga(r) {
+    r = r.replace(/\r$/, "");
+    if (!r || r.startsWith("Montagna pronta")) return;
+    const a = this.attesa;
+    if (!a) return;
+    a.righe.push(r);
+    if (a.fine(r)) { clearTimeout(a.timer); this.attesa = null; a.ok(a.righe); }
+    else if (a.prog) a.prog(a.righe.length);
+  }
+  dati(bytes) {
+    this.buf += this.dec.decode(bytes, { stream: true });
+    let i;
+    while ((i = this.buf.indexOf("\n")) >= 0) { const r = this.buf.slice(0, i); this.buf = this.buf.slice(i + 1); this.riga(r); }
+  }
+  // Manda un comando e raccoglie le righe finche' fine(riga) e' vera
+  chiedi(cmd, fine = () => true, ms = 20000, prog = null) {
+    const p = this.coda.then(() => new Promise((ok, ko) => {
+      this.attesa = { righe: [], fine, ok, ko, prog, timer: setTimeout(() => { this.attesa = null; ko(new Error("nessuna risposta a '" + cmd + "'")); }, ms) };
+      this.manda(cmd).catch(e => { clearTimeout(this.attesa && this.attesa.timer); this.attesa = null; ko(e); });
+    }));
+    this.coda = p.catch(() => {});
+    return p;
+  }
+}
+
+class CollegamentoBT extends Collegamento {
+  async apri() {
+    this.disp = await BT.requestDevice({ filters: [{ name: "Montagna" }, { namePrefix: "Montagna" }], optionalServices: [NUS] });
+    this.disp.addEventListener("gattserverdisconnected", () => persoCollegamento());
+    const server = await this.disp.gatt.connect();
+    const svc = await server.getPrimaryService(NUS);
+    this.rx = await svc.getCharacteristic(RX);
+    this.tx = await svc.getCharacteristic(TX);
+    this.tx.addEventListener("characteristicvaluechanged", e => {
+      const v = e.target.value;
+      this.dati(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
+    });
+    await this.tx.startNotifications();
+  }
+  async manda(cmd) {
+    const b = new TextEncoder().encode(cmd);
+    const scrivi = this.rx.writeValueWithResponse ? v => this.rx.writeValueWithResponse(v) : v => this.rx.writeValue(v);
+    for (let i = 0; i < b.length; i += 20) await scrivi(b.slice(i, i + 20));
+  }
+  chiudi() { try { if (this.disp && this.disp.gatt.connected) this.disp.gatt.disconnect(); } catch (e) {} }
+}
+
+// Dispositivo finto: risponde come il firmware, per provare la pagina senza XIAO
+class CollegamentoDemo extends Collegamento {
+  async apri() {
+    const ora = adessoS(), passo = 600, inizio = Math.floor((ora - 7 * 86400) / passo) * passo;
+    this.rec = []; this.st = { notte: 0, soglia: 0, interv: 600, buz: "p", quota: null, rif: null };
+    let p = 852, seme = 7;
+    const rnd = () => (seme = (seme * 16807) % 2147483647) / 2147483647;
+    for (let t = inizio; t <= ora; t += passo) {
+      const d = new Date(t * 1000), h = d.getHours() + d.getMinutes() / 60, g = Math.floor((t - inizio) / 86400);
+      const temp = 7 + 6.5 * Math.sin((h - 9) / 24 * 2 * Math.PI) - (g === 4 ? 3 : 0) + (rnd() - .5) * .6;
+      p += (rnd() - .5) * .25 + (g >= 5 ? -.04 : .01);
+      const notte = h >= 23 || h < 7.5;
+      this.rec.push([t, Math.round(temp * 100), Math.round((62 - temp * 2 + rnd() * 6) * 100), Math.round(p * 10), notte ? 4 | (g % 2 ? 1 : 0) : 0]);
+    }
+    this.notti = [];
+    for (let g = 6; g >= 1; g--) {
+      const d = new Date((ora - g * 86400) * 1000); d.setHours(23, 0, 0, 0);
+      const i0 = d.getTime() / 1000, i1 = i0 + 8.5 * 3600;
+      let m = null;
+      this.rec.forEach(r => { if (r[0] >= i0 && r[0] <= i1 && (!m || r[1] < m[1])) m = r; });
+      if (m) this.notti.push([i0, i1, m[1] - 40, m[0], g % 2]);
+    }
+    this.eventi = [
+      [ora - 6 * 86400, 120, "ora impostata da telefono"], [ora - 4 * 86400 + 3 * 3600, 5000, "ALLARME freddo: -0.4 C, soglia 0.0 C"],
+      [ora - 2 * 86400, 9000, "modo notte acceso (tasto): buzzer muto"], [ora - 3600, 20000, "bluetooth acceso (tasto), nome \"Montagna\""],
+    ];
+  }
+  async manda(cmd) {
+    const [c, ...resto] = cmd.trim().split(" "), a = resto.join(" "), out = [];
+    const ultimo = this.rec[this.rec.length - 1];
+    if (c === "ora") out.push("Ora impostata: " + new Date().toLocaleString("it-IT"));
+    else if (c === "info") {
+      const r = ultimo;
+      out.push("#INFO " + JSON.stringify({ v: "demo", ora: adessoS(), up: 4000, pronto: 1, sim: 0, aht: 1, bmp: 1, t: r[1] / 100, ur: r[2] / 100, p: r[3] / 10,
+        rug: 1.2, batt: 78, bfissa: 1, notte: this.st.notte, reg: this.st.notte, soglia: this.st.soglia, interv: this.st.interv, quota: this.st.quota,
+        rif: this.st.rif, qst: this.st.quota, buz: this.st.buz, freq: 2700, arc: 1, rec: this.rec.length, primo: this.rec[0][0], ultimo: r[0], att: 0, notti: this.notti.length }));
+    } else if (c === "arch") {
+      const da = +a || 0; let n = 0;
+      this.rec.forEach(r => { if (r[0] > da) { out.push("#D " + r.join(",")); n++; } });
+      out.push("#FINE arch " + n);
+    } else if (c === "notti") { this.notti.forEach(x => out.push("#N " + x.join(","))); out.push("#FINE notti " + this.notti.length); }
+    else if (c === "elog") { const da = +a || 0; let n = 0; this.eventi.forEach(e => { if (!da || e[0] > da) { out.push("#E " + e.join(";")); n++; } }); out.push("#FINE elog " + n); }
+    else if (c === "soglia") { this.st.soglia = parseFloat(a); out.push("Soglia freddo: " + a + " C (salvata)"); }
+    else if (c === "notte") { this.st.notte = a === "on" ? 1 : 0; out.push(a === "on" ? "Modo notte acceso" : "Modo notte spento"); }
+    else if (c === "buzzer") { this.st.buz = a === "attivo" ? "a" : "p"; out.push("Buzzer " + a); }
+    else if (c === "intervallo") { this.st.interv = +a; out.push("Un punto ogni " + a + " s."); }
+    else if (c === "quota") { this.st.quota = a === "off" ? null : +a; this.st.rif = a === "off" ? null : 1013; out.push("Quota tarata"); }
+    else out.push("ok");
+    // le righe arrivano a pezzi, come dal Bluetooth
+    const testo = new TextEncoder().encode(out.join("\n") + "\n");
+    for (let i = 0; i < testo.length; i += 182) {
+      const pezzo = testo.slice(i, i + 182);
+      setTimeout(() => this.dati(pezzo), 5 + i / 182 * 2);
+    }
+  }
+  chiudi() {}
+}
+
+let link = null;
+
+// ------------------------------------------------------------ sincronizzazione
+async function collega(demo) {
+  if (S.collegamento === "wait") return;
+  if (!demo && !BT) { toast("Questo browser non ha il Bluetooth: apri la pagina con Bluefy"); return; }
+  S.collegamento = "wait"; aggiornaStato(); disegna();
+  try {
+    link = demo ? new CollegamentoDemo() : new CollegamentoBT();
+    await link.apri();
+    S.collegamento = demo ? "demo" : "on";
+    aggiornaStato();
+    await sincronizza();
+  } catch (e) {
+    console.error(e);
+    if (link) link.chiudi();
+    link = null; S.collegamento = "off"; aggiornaStato();
+    const msg = String(e && e.message || e);
+    toast(/cancel/i.test(msg) ? "Collegamento annullato" : "Non riesco a collegarmi: " + msg);
+  }
+  disegna();
+}
+
+function scollega() {
+  if (link) link.chiudi();
+  link = null; S.collegamento = "off"; S.scaricamento = null; aggiornaStato(); disegna();
+}
+
+function persoCollegamento() {
+  if (S.collegamento === "off") return;
+  link = null; S.collegamento = "off"; S.scaricamento = null; aggiornaStato(); disegna();
+  toast("Dispositivo scollegato");
+}
+
+const fineDi = nome => r => r.startsWith("#FINE " + nome);
+
+async function sincronizza() {
+  if (!link) return;
+  try {
+    S.scaricamento = { fase: "Imposto l'ora", n: 0 }; disegna();
+    await link.chiedi("ora " + adessoS());
+    await chiediInfo();
+    const ultimo = S.rec.length ? S.rec[S.rec.length - 1].t : 0;
+    const previsti = S.info ? Math.max(1, S.info.rec - S.rec.length) : 1;
+    S.scaricamento = { fase: "Scarico le misure", n: 0, tot: previsti }; disegna();
+    const righe = await link.chiedi("arch " + ultimo, fineDi("arch"), 120000, n => { S.scaricamento.n = n; aggiornaProgresso(); });
+    const nuovi = [];
+    righe.forEach(r => {
+      if (!r.startsWith("#D ")) return;
+      const [t, temp, umid, press, flag] = r.slice(3).split(",").map(Number);
+      nuovi.push({ t, temp: temp === -32768 ? null : temp / 100, umid: umid === 65535 ? null : umid / 100, press: press === 65535 ? null : press / 10, flag });
+    });
+    await DB.metti("rec", nuovi);
+    S.scaricamento = { fase: "Scarico notti ed eventi", n: 0 }; disegna();
+    const rn = await link.chiedi("notti", fineDi("notti"));
+    const notti = [];
+    rn.forEach(r => {
+      if (!r.startsWith("#N ")) return;
+      const [inizio, fine, minT, minEpoch, manuale] = r.slice(3).split(",").map(Number);
+      notti.push({ inizio, fine, minT: minT === -32768 ? null : minT / 100, minEpoch, manuale: !!manuale });
+    });
+    const inCorso = S.notti.filter(n => !n.fine).map(n => n.inizio);   // quelle in corso si riscrivono
+    await DB.togli("notti", inCorso);
+    await DB.metti("notti", notti);
+    const ultimoEv = S.meta.ultimoEvento || 0;
+    const re = await link.chiedi("elog " + ultimoEv, fineDi("elog"));
+    const ev = [];
+    let maxEv = ultimoEv, ord = Date.now() * 1000;
+    re.forEach(r => {
+      if (!r.startsWith("#E ")) return;
+      const s = r.slice(3), i1 = s.indexOf(";"), i2 = s.indexOf(";", i1 + 1);
+      const t = +s.slice(0, i1), sec = +s.slice(i1 + 1, i2), testo = s.slice(i2 + 1);
+      ev.push({ id: t + ";" + sec + ";" + testo, t, sec, testo, ord: ord++ });
+      if (t > maxEv) maxEv = t;
+    });
+    await DB.metti("eventi", ev);
+    await setMeta("ultimoEvento", maxEv);
+    await setMeta("ultimaSync", adessoS());
+    await caricaArchivio();
+    S.scaricamento = null;
+    toast(nuovi.length ? nuovi.length + " misure nuove scaricate" : "Tutto aggiornato");
+  } catch (e) {
+    console.error(e);
+    S.scaricamento = null;
+    toast("Scaricamento interrotto: " + (e.message || e));
+  }
+  disegna();
+}
+
+async function chiediInfo() {
+  if (!link) return;
+  const r = await link.chiedi("info", r => r.startsWith("#INFO "), 8000);
+  const riga = r.find(x => x.startsWith("#INFO "));
+  if (riga) { S.info = JSON.parse(riga.slice(6)); S.infoT = adessoS(); await setMeta("info", S.info); }
+}
+
+async function comando(cmd, conferma) {
+  if (!link) { toast("Prima collega il dispositivo"); return; }
+  try { await link.chiedi(cmd, () => true, 8000); await chiediInfo(); if (conferma) toast(conferma); }
+  catch (e) { toast("Errore: " + e.message); }
+  disegna();
+}
+
+// valori in diretta ogni 5 s mentre la pagina e' aperta
+setInterval(async () => {
+  if (!link || S.scaricamento || document.hidden) return;
+  try { await chiediInfo(); if (S.scheda === "adesso") disegna(); } catch (e) {}
+}, 5000);
+
+// per non consumare batteria: chiusa la pagina, chiudo anche il Bluetooth
+document.addEventListener("visibilitychange", () => { if (document.hidden && S.collegamento === "on") scollega(); });
+
+// ------------------------------------------------------------ dati per i grafici
+const validi = () => S.rec.filter(r => !(r.flag & FLAG_SIM));
+function serie(campo, da, a) {
+  return validi().filter(r => r.t >= da && (!a || r.t <= a)).map(r => ({ t: r.t, v: r[campo] }));
+}
+function statistiche(punti) {
+  let mn = null, mx = null, som = 0, n = 0;
+  punti.forEach(p => { if (p.v == null) return; if (!mn || p.v < mn.v) mn = p; if (!mx || p.v > mx.v) mx = p; som += p.v; n++; });
+  return { mn, mx, media: n ? som / n : null, n };
+}
+
+// ------------------------------------------------------------ grafico SVG
+function grafico(box, punti, o = {}) {
+  const W = Math.max(280, box.clientWidth || 340), H = o.h || 200, pl = 40, pr = 12, pt = 14, pb = 26;
+  const val = punti.filter(p => p.v != null);
+  if (val.length < 2) { box.innerHTML = `<div class="vuoto">${o.vuoto || "Ancora pochi dati: collega il dispositivo per scaricarli."}</div>`; return; }
+  const t0 = o.t0 != null ? o.t0 : val[0].t, t1 = o.t1 != null ? o.t1 : val[val.length - 1].t;
+  let lo = Infinity, hi = -Infinity;
+  val.forEach(p => { if (p.v < lo) lo = p.v; if (p.v > hi) hi = p.v; });
+  const span = o.span || 2;
+  if (hi - lo < span) { const c = (hi + lo) / 2; lo = c - span / 2; hi = c + span / 2; }
+  const passi = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50, 100];
+  const st = passi.find(s => (hi - lo) / s <= 5) || 100;
+  lo = Math.floor(lo / st) * st; hi = Math.ceil(hi / st) * st;
+  const X = t => pl + (t - t0) / Math.max(1, t1 - t0) * (W - pl - pr);
+  const Y = v => pt + (hi - v) / (hi - lo) * (H - pt - pb);
+  const colore = o.colore || "var(--accento)";
+  let svg = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  for (let v = lo; v <= hi + st / 2; v += st) {
+    const y = Y(v).toFixed(1);
+    svg += `<line x1="${pl}" x2="${W - pr}" y1="${y}" y2="${y}" stroke="var(--linea)" stroke-width="1"/>`;
+    svg += `<text x="${pl - 6}" y="${(+y + 4)}" text-anchor="end" font-size="11" fill="var(--tenue)">${(st < 1 ? v.toFixed(1) : v.toFixed(0)).replace(".", ",")}</text>`;
+  }
+  if (o.zero && lo < 0 && hi > 0) svg += `<line x1="${pl}" x2="${W - pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--blu)" stroke-dasharray="4 4" stroke-width="1.2"/>`;
+  // asse dei tempi
+  const durata = t1 - t0, ore = durata / 3600;
+  const passoT = ore <= 12 ? 3 * 3600 : ore <= 36 ? 6 * 3600 : ore <= 10 * 24 ? 86400 : ore <= 40 * 24 ? 5 * 86400 : 15 * 86400;
+  const primoTick = (() => { const d = new Date(t0 * 1000); d.setMinutes(0, 0, 0); if (passoT >= 86400) d.setHours(0); let t = d.getTime() / 1000; while (t < t0) t += passoT >= 86400 ? 86400 : 3600; return t; })();
+  for (let t = primoTick; t <= t1; t += passoT >= 86400 ? 86400 : 3600) {
+    const d = new Date(t * 1000);
+    if (passoT < 86400 ? d.getHours() % (passoT / 3600) : Math.round((t - primoTick) / 86400) % (passoT / 86400)) continue;
+    const x = X(t);
+    if (x < pl + 8 || x > W - pr - 8) continue;
+    svg += `<line x1="${x}" x2="${x}" y1="${pt}" y2="${H - pb}" stroke="var(--linea)" stroke-width="1" stroke-dasharray="2 3"/>`;
+    svg += `<text x="${x}" y="${H - 8}" text-anchor="middle" font-size="11" fill="var(--tenue)">${passoT < 86400 ? ora(t) : giornoBreve(t)}</text>`;
+  }
+  // linea, spezzata dove mancano dati
+  const buco = o.buco || 3 * 600 + 60;
+  let d = "", area = "", seg = [];
+  const chiudiSeg = () => {
+    if (seg.length > 1) area += `M${seg[0][0]},${H - pb}L` + seg.map(s => s.join(",")).join("L") + `L${seg[seg.length - 1][0]},${H - pb}Z`;
+    seg = [];
+  };
+  let prec = null;
+  val.forEach(p => {
+    const x = X(p.t).toFixed(1), y = Y(p.v).toFixed(1);
+    if (!prec || p.t - prec.t > buco) { chiudiSeg(); d += `M${x},${y}`; } else d += `L${x},${y}`;
+    seg.push([x, y]); prec = p;
+  });
+  chiudiSeg();
+  const gid = "g" + Math.random().toString(36).slice(2, 8);
+  svg += `<defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="${o.coloreArea || "#e07a2f"}" stop-opacity=".22"/><stop offset="1" stop-color="${o.coloreArea || "#e07a2f"}" stop-opacity="0"/></linearGradient></defs>`;
+  svg += `<path d="${area}" fill="url(#${gid})"/>`;
+  svg += `<path d="${d}" fill="none" stroke="${colore}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  // minimo e massimo
+  const s = statistiche(val);
+  const segno = (p, txt, sopra) => {
+    const x = X(p.t), y = Y(p.v), w = txt.length * 7;
+    const tx = Math.min(Math.max(x, pl + w / 2 + 4), W - pr - w / 2);   // dentro il grafico, lontano dai numeri dell'asse
+    let ty = sopra ? y - 9 : y + 17;
+    if (sopra && ty < pt + 4) ty = y + 17;          // non uscire in alto
+    if (!sopra && ty > H - pb - 2) ty = y - 9;      // non coprire le ore in basso
+    return `<circle cx="${x}" cy="${y}" r="4" fill="${colore}" stroke="var(--carta)" stroke-width="2"/>` +
+      `<text x="${tx}" y="${ty}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--testo)" paint-order="stroke" stroke="var(--carta)" stroke-width="3">${txt}</text>`;
+  };
+  if (o.segnaMin !== false && s.mn) svg += segno(s.mn, f1(s.mn.v) + (o.unita || ""), false);
+  if (o.segnaMax && s.mx) svg += segno(s.mx, f1(s.mx.v) + (o.unita || ""), true);
+  svg += `<line class="cursore" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--tenue)" stroke-width="1" visibility="hidden"/>`;
+  svg += `<circle class="punto" r="5" fill="${colore}" stroke="var(--carta)" stroke-width="2" visibility="hidden"/>`;
+  svg += `</svg><div class="info" style="visibility:hidden"></div>`;
+  box.innerHTML = svg;
+  // tocca e trascina per leggere i valori
+  const el = box.querySelector("svg"), cur = box.querySelector(".cursore"), pun = box.querySelector(".punto"), inf = box.querySelector(".info");
+  const mostra = ev => {
+    const r = el.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * W;
+    const t = t0 + (x - pl) / (W - pl - pr) * (t1 - t0);
+    let lo2 = 0, hi2 = val.length - 1;
+    while (hi2 - lo2 > 1) { const m = (lo2 + hi2) >> 1; if (val[m].t < t) lo2 = m; else hi2 = m; }
+    const p = Math.abs(val[lo2].t - t) < Math.abs(val[hi2].t - t) ? val[lo2] : val[hi2];
+    const px = X(p.t), py = Y(p.v);
+    cur.setAttribute("x1", px); cur.setAttribute("x2", px); cur.setAttribute("visibility", "visible");
+    pun.setAttribute("cx", px); pun.setAttribute("cy", py); pun.setAttribute("visibility", "visible");
+    inf.style.visibility = "visible";
+    inf.textContent = (durata > 36 * 3600 ? giornoBreve(p.t) + " " : "") + ora(p.t) + " · " + f1(p.v) + (o.unita || "");
+  };
+  const nascondi = () => { cur.setAttribute("visibility", "hidden"); pun.setAttribute("visibility", "hidden"); inf.style.visibility = "hidden"; };
+  el.addEventListener("pointerdown", mostra);
+  el.addEventListener("pointermove", e => { if (e.buttons || e.pointerType === "touch") mostra(e); });
+  el.addEventListener("pointerleave", nascondi);
+  el.addEventListener("pointerup", () => setTimeout(nascondi, 1800));
+}
+
+// ------------------------------------------------------------ viste
+const ICONE = {
+  adesso: '<path d="M14 14.8V5a2 2 0 1 0-4 0v9.8a4 4 0 1 0 4 0z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="17.5" r="1.6" fill="currentColor"/>',
+  notti: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+  temperatura: '<path d="M3 17l5-6 4 4 4-7 5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>',
+  pressione: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13l4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+  altro: '<circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/>',
+};
+const NOMI = { adesso: "Adesso", notti: "Notti", temperatura: "Temperatura", pressione: "Pressione", altro: "Altro" };
+
+function disegnaSchede() {
+  document.getElementById("schede").innerHTML = Object.keys(NOMI).map(k =>
+    `<button data-scheda="${k}" class="${S.scheda === k ? "att" : ""}"><svg viewBox="0 0 24 24">${ICONE[k]}</svg>${NOMI[k]}</button>`).join("");
+}
+
+function aggiornaStato() {
+  const el = document.getElementById("stato");
+  const m = { off: ["", "Non collegato"], wait: ["wait", "Collegamento…"], on: ["on", "Collegato"], demo: ["demo", "Dati finti"] }[S.collegamento];
+  el.className = "chip " + m[0]; el.textContent = m[1];
+}
+
+function aggiornaProgresso() {
+  const b = document.querySelector(".barra-prog div"), t = document.getElementById("prog-testo");
+  if (!S.scaricamento) return;
+  if (b && S.scaricamento.tot) b.style.width = Math.min(100, S.scaricamento.n / S.scaricamento.tot * 100) + "%";
+  if (t) t.textContent = S.scaricamento.fase + (S.scaricamento.n ? " · " + S.scaricamento.n : "");
+}
+
+function cardScaricamento() {
+  if (!S.scaricamento) return "";
+  return `<div class="card"><div id="prog-testo" class="tenue">${S.scaricamento.fase}</div><div class="barra-prog"><div></div></div></div>`;
+}
+
+function vistaAdesso() {
+  const i = S.info, collegato = !!link;
+  let h = cardScaricamento();
+  if (!collegato) {
+    h += `<div class="card">
+      <div class="medio" style="font-size:22px">Collega il dispositivo</div>
+      <ol class="passi tenue"><li>Sul dispositivo vai alla pagina <b>BLUETOOTH</b>.</li><li>Tieni premuto il tasto 3 secondi.</li><li>Tocca <b>Collega</b> e scegli <b>Montagna</b>.</li></ol>
+      <div style="height:14px"></div>
+      <button class="btn" data-az="collega" ${S.collegamento === "wait" ? "disabled" : ""}>${S.collegamento === "wait" ? "Collegamento…" : "Collega"}</button>
+      ${BT ? "" : `<div class="avviso err" style="margin-top:12px">Questo browser non ha il Bluetooth. Su iPhone apri la pagina con <b>Bluefy</b>.</div>`}
+    </div>`;
+  }
+  const ultimo = validi().slice(-1)[0];
+  const t = collegato && i ? i.t : ultimo && ultimo.temp, ur = collegato && i ? i.ur : ultimo && ultimo.umid, p = collegato && i ? i.p : ultimo && ultimo.press;
+  const quando = collegato && i ? "in diretta" : ultimo ? "ultima misura " + fa(ultimo.t) : "nessun dato";
+  if (t != null || collegato) {
+    const rug = collegato && i ? i.rug : rugiada(t, ur);
+    h += `<div class="card"><div class="riga"><div><div class="etichetta">Temperatura · ${quando}</div><div class="grande">${f1(t)}°</div></div>
+        <div style="text-align:right"><div class="etichetta">Umidità</div><div class="medio">${f0(ur)}%</div></div></div>
+      <div class="stat"><div><b>${f1(rug)}°</b><span>rugiada</span></div><div><b>${f1(p)}</b><span>hPa</span></div><div><b>${i && i.qst != null && collegato ? "~" + f0(i.qst) + " m" : "--"}</b><span>quota stimata</span></div></div></div>`;
+  }
+  const n = S.notti.find(x => x.fine) || null;
+  if (n) h += `<div class="card cliccabile" data-az="apri-notte" data-inizio="${n.inizio}"><div class="riga"><div><div class="etichetta">Ultima notte · ${data(n.inizio)}</div>
+      <div class="medio">min ${f1(n.minT)}°</div><div class="tenue">alle ${n.minEpoch ? ora(n.minEpoch) : "--"}</div></div><span class="freccia">›</span></div></div>`;
+  if (collegato && i) {
+    h += `<h2>Dispositivo</h2><div class="card">
+      <div class="riga"><div><b>Modo notte</b><div class="tenue piccolo">Buzzer muto, allarmi solo registrati</div></div><button class="interruttore ${i.notte ? "on" : ""}" data-az="modo-notte" aria-label="Modo notte"></button></div>
+      <div class="riga"><span>Batteria${i.bfissa ? " (valore fisso)" : ""}</span><b>${i.batt}%</b></div>
+      <div class="riga"><span>Misure nel dispositivo</span><b>${i.rec}${i.primo ? " dal " + data(i.primo) : ""}</b></div>
+      ${i.sim ? `<div class="avviso">Il dispositivo sta usando valori simulati (comando temp/umid/press): queste misure non finiscono nei grafici.</div>` : ""}
+      ${!i.pronto ? `<div class="avviso err">Il dispositivo non ha ancora letture valide dai sensori.</div>` : ""}
+      <div style="height:6px"></div>
+      <button class="btn sec" data-az="sincronizza">Scarica di nuovo</button>
+      <button class="btn sec" data-az="scollega">Scollega</button></div>`;
+  }
+  h += `<div class="tenue piccolo" style="text-align:center;margin-top:14px">${S.rec.length} misure sul telefono${S.meta.ultimaSync ? " · ultimo scaricamento " + fa(S.meta.ultimaSync) : ""}</div>`;
+  if (!collegato) h += `<div style="height:10px"></div><button class="btn sec" data-az="demo">Prova con dati finti</button>`;
+  return h;
+}
+
+function rugiada(t, rh) {
+  if (t == null || rh == null || rh <= 0) return null;
+  const a = 17.62, b = 243.12, g = Math.log(rh / 100) + a * t / (b + t);
+  return b * g / (a - g);
+}
+
+function vistaNotti() {
+  if (S.notteAperta) return vistaNotte(S.notti.find(n => n.inizio === S.notteAperta));
+  const notti = S.notti;
+  let h = `<div class="card"><div class="etichetta">Minime delle notti</div><div class="grafico" id="g-minime"></div></div>`;
+  if (!notti.length) return h + `<div class="card vuoto">Nessuna notte registrata. Il dispositivo le registra con il modo notte, o da solo dalle 23 alle 8.</div>`;
+  h += `<div class="card elenco">` + notti.map(n => {
+    const durata = n.fine ? (n.fine - n.inizio) / 3600 : null;
+    return `<div class="voce cliccabile" data-az="apri-notte" data-inizio="${n.inizio}">
+      <div><b>${giornoBreve(n.inizio)} ${MESI[new Date(n.inizio * 1000).getMonth()]}</b>
+      <div class="tenue piccolo">${ora(n.inizio)}–${n.fine ? ora(n.fine) : "in corso"}${durata ? " · " + durata.toFixed(1).replace(".", ",") + " h" : ""}</div></div>
+      <div style="display:flex;align-items:center;gap:10px">
+        ${!n.fine ? '<span class="badge corso">in corso</span>' : n.manuale ? '<span class="badge notte">modo notte</span>' : '<span class="badge">automatica</span>'}
+        <div style="text-align:right"><b>${f1(n.minT)}°</b><div class="tenue piccolo">${n.minEpoch ? ora(n.minEpoch) : ""}</div></div><span class="freccia">›</span></div></div>`;
+  }).join("") + `</div>`;
+  return h;
+}
+
+function vistaNotte(n) {
+  if (!n) { S.notteAperta = null; return vistaNotti(); }
+  const fine = n.fine || adessoS();
+  const pts = serie("temp", n.inizio, fine);
+  const s = statistiche(pts);
+  return `<button class="indietro" data-az="chiudi-notte">‹ Notti</button>
+    <div class="card"><div class="etichetta">Notte del ${data(n.inizio)} · ${ora(n.inizio)}–${n.fine ? ora(n.fine) : "in corso"}</div>
+    <div class="riga"><div class="medio">min ${f1(n.minT)}° <span class="tenue" style="font-size:16px">alle ${n.minEpoch ? ora(n.minEpoch) : "--"}</span></div></div>
+    <div class="grafico" id="g-notte"></div>
+    <div class="stat"><div><b>${f1(s.mx && s.mx.v)}°</b><span>massima</span></div><div><b>${f1(s.media)}°</b><span>media</span></div><div><b>${f1(rugiada(s.mn && s.mn.v, (pts.length ? valoreVicino("umid", s.mn && s.mn.t) : null)))}°</b><span>rugiada alla min</span></div></div>
+    <div class="tenue piccolo" style="margin-top:10px">La minima scritta sopra viene dalle letture ogni 2 s; il grafico usa una media ogni 10 min, quindi può stare un filo più in alto.</div></div>
+    <div class="card"><div class="etichetta">Umidità nella notte</div><div class="grafico" id="g-notte-ur"></div></div>`;
+}
+
+function valoreVicino(campo, t) {
+  if (t == null) return null;
+  let best = null;
+  validi().forEach(r => { if (r[campo] != null && (!best || Math.abs(r.t - t) < Math.abs(best.t - t))) best = r; });
+  return best ? best[campo] : null;
+}
+
+const PERIODI_T = { "24h": ["24 ore", 86400], "7g": ["7 giorni", 7 * 86400], "30g": ["30 giorni", 30 * 86400], "tutto": ["Tutto", 0] };
+const PERIODI_P = { "24h": ["24 ore", 86400], "7g": ["7 giorni", 7 * 86400], "30g": ["30 giorni", 30 * 86400] };
+
+function segmentato(scelte, att, az) {
+  return `<div class="seg">` + Object.entries(scelte).map(([k, v]) => `<button data-az="${az}" data-val="${k}" class="${k === att ? "att" : ""}">${v[0]}</button>`).join("") + `</div>`;
+}
+
+function vistaTemperatura() {
+  const [, dur] = PERIODI_T[S.periodoT];
+  const da = dur ? adessoS() - dur : 0;
+  const pts = serie("temp", da), s = statistiche(pts);
+  return segmentato(PERIODI_T, S.periodoT, "periodo-t") +
+    `<div class="card"><div class="etichetta">Temperatura</div><div class="grafico" id="g-temp"></div>
+    <div class="stat"><div><b>${f1(s.mn && s.mn.v)}°</b><span>min${s.mn ? " · " + (dur > 86400 || !dur ? data(s.mn.t) + " " : "") + ora(s.mn.t) : ""}</span></div>
+    <div><b>${f1(s.mx && s.mx.v)}°</b><span>max${s.mx ? " · " + (dur > 86400 || !dur ? data(s.mx.t) + " " : "") + ora(s.mx.t) : ""}</span></div>
+    <div><b>${f1(s.media)}°</b><span>media</span></div></div></div>
+    <div class="card"><div class="etichetta">Umidità</div><div class="grafico" id="g-ur"></div></div>`;
+}
+
+function vistaPressione() {
+  const [, dur] = PERIODI_P[S.periodoP];
+  const pts = serie("press", adessoS() - dur), s = statistiche(pts);
+  const ult = pts.filter(p => p.v != null);
+  let var3 = null;
+  if (ult.length) {
+    const u = ult[ult.length - 1], prima = ult.filter(p => p.t <= u.t - 3 * 3600 + 300 && p.t >= u.t - 3 * 3600 - 900).slice(-1)[0];
+    if (prima) var3 = u.v - prima.v;
+  }
+  const i = S.info;
+  return segmentato(PERIODI_P, S.periodoP, "periodo-p") +
+    `<div class="card"><div class="etichetta">Pressione (dove si trova il dispositivo)</div><div class="grafico" id="g-press"></div>
+    <div class="stat"><div><b>${f1(ult.length ? ult[ult.length - 1].v : null)}</b><span>ultima, hPa</span></div>
+    <div><b>${f1(var3, true)}</b><span>in 3 ore</span></div><div><b>${f1(s.mx && s.mn ? s.mx.v - s.mn.v : null)}</b><span>escursione</span></div></div>
+    <div class="tenue piccolo" style="margin-top:10px">Se ti sposti in quota la pressione cambia con l'altezza (circa 1 hPa ogni 8–10 m): il confronto nel tempo vale quando il dispositivo resta fermo.</div></div>
+    <h2>Quota</h2><div class="card">
+      <div class="riga"><span>Taratura</span><b>${i && i.quota != null ? f0(i.quota) + " m" : "non tarata"}</b></div>
+      ${i && i.qst != null && link ? `<div class="riga"><span>Quota stimata adesso</span><b>~${f0(i.qst)} m</b></div>` : ""}
+      <div class="riga"><input class="campo" id="quota" type="number" inputmode="numeric" placeholder="metri">
+      <button class="btn picc" data-az="quota" ${link ? "" : "disabled"}>Imposta quota</button></div>
+      <div class="tenue piccolo" style="margin-top:8px">Scrivi la quota di dove sei adesso. Quando arriverà il GPS lo farà da solo.</div></div>`;
+}
+
+function vistaAltro() {
+  const i = S.info, c = !!link;
+  const soglia = i ? i.soglia : 0;
+  let h = `<h2>Dispositivo</h2><div class="card">`;
+  if (!c) h += `<div class="tenue">Collega il dispositivo per cambiare le impostazioni.</div>`;
+  else h += `
+    <div class="riga"><div><b>Allarme freddo</b><div class="tenue piccolo">Suona sotto questa temperatura</div></div>
+      <div class="passo"><button data-az="soglia" data-val="-0.5">−</button><span>${f1(soglia)}°</span><button data-az="soglia" data-val="0.5">+</button></div></div>
+    <div class="riga"><b>Modo notte</b><button class="interruttore ${i.notte ? "on" : ""}" data-az="modo-notte" aria-label="Modo notte"></button></div>
+    <div class="riga"><b>Tipo di buzzer</b></div>
+    <div class="seg" style="margin:8px 0 0"><button data-az="buzzer" data-val="passivo" class="${i.buz === "p" ? "att" : ""}">Passivo</button><button data-az="buzzer" data-val="attivo" class="${i.buz === "a" ? "att" : ""}">Attivo</button></div>
+    <div class="riga"><b>Prova i suoni</b><div style="display:flex;gap:8px"><button class="btn sec picc" data-az="beep" data-val="3">Freddo</button><button class="btn sec picc" data-az="beep" data-val="4">Riserva</button></div></div>
+    <div class="riga"><div><b>Una misura ogni</b><div class="tenue piccolo">Cambiarlo azzera i grafici sullo schermo del dispositivo</div></div>
+      <select class="campo" data-az="intervallo" style="width:auto">${[300, 600, 900, 1800].map(s => `<option value="${s}" ${i.interv === s ? "selected" : ""}>${s / 60} min</option>`).join("")}${[300, 600, 900, 1800].includes(i.interv) ? "" : `<option selected>${i.interv} s</option>`}</select></div>
+    <div class="riga tenue piccolo"><span>Firmware ${esc(i.v)}</span><span>${i.rec} misure in memoria</span></div>`;
+  h += `</div>`;
+  h += `<h2>Eventi</h2><div class="card elenco">` + (S.eventi.length ? S.eventi.slice(0, 40).map(e =>
+    `<div class="voce"><div>${esc(e.testo)}</div><div class="tenue piccolo" style="white-space:nowrap">${e.t ? dataOra(e.t) : "prima dell'ora"}</div></div>`).join("")
+    : `<div class="vuoto">Nessun evento scaricato.</div>`) + `</div>`;
+  const prove = S.rec.filter(r => r.flag & FLAG_SIM).length;
+  h += `<h2>Dati sul telefono</h2><div class="card">
+    <div class="riga"><span>Misure salvate</span><b>${S.rec.length}</b></div>
+    ${S.rec.length ? `<div class="riga"><span>Dal / al</span><b>${data(S.rec[0].t)} – ${data(S.rec[S.rec.length - 1].t)}</b></div>` : ""}
+    ${prove ? `<div class="riga tenue piccolo"><span>Misure di prova (simulate), escluse dai grafici</span><span>${prove}</span></div>` : ""}
+    <div style="height:10px"></div>
+    <button class="btn sec" data-az="esporta" ${S.rec.length ? "" : "disabled"}>Esporta CSV</button>
+    <button class="btn sec" data-az="cancella" style="color:var(--rosso)">Cancella i dati del telefono</button></div>`;
+  const off = {
+    si: ["ok", "Pronta senza internet: la pagina è salvata sul telefono."],
+    attesa: ["", "La pagina si sta salvando per l'uso senza internet: riaprila una volta con la connessione."],
+    no: ["err", "Questo browser non permette di salvare la pagina per l'uso senza internet. Tieni la pagina aperta prima di partire, oppure ricaricala solo dove c'è campo: i dati restano comunque nel dispositivo per 8 giorni."],
+    verifica: ["", "Verifico se la pagina funziona senza internet…"],
+  }[S.offline];
+  h += `<h2>Senza internet</h2><div class="avviso ${off[0]}">${off[1]}</div>
+    <div class="tenue piccolo">Per provarlo: con internet apri la pagina una volta, poi metti il telefono in modalità aereo lasciando acceso il Bluetooth, chiudi del tutto il browser e riaprilo.</div>
+    <div class="tenue piccolo" style="text-align:center;margin-top:18px">Montagna app ${VERSIONE_APP}</div>`;
+  return h;
+}
+
+function disegna() {
+  disegnaSchede();
+  const v = document.getElementById("vista");
+  const viste = { adesso: vistaAdesso, notti: vistaNotti, temperatura: vistaTemperatura, pressione: vistaPressione, altro: vistaAltro };
+  v.innerHTML = viste[S.scheda]();
+  aggiornaProgresso();
+  // grafici (dopo l'inserimento, per conoscere la larghezza)
+  const g = id => document.getElementById(id);
+  if (g("g-minime")) {
+    const pts = S.notti.filter(n => n.fine && n.minT != null).map(n => ({ t: n.inizio, v: n.minT })).sort((a, b) => a.t - b.t);
+    grafico(g("g-minime"), pts, { unita: "°", zero: true, buco: 3 * 86400, h: 170, colore: "var(--notte)", coloreArea: "#4b5fa8", vuoto: "Servono almeno due notti per il grafico." });
+  }
+  if (g("g-notte")) {
+    const n = S.notti.find(x => x.inizio === S.notteAperta), fine = n.fine || adessoS();
+    grafico(g("g-notte"), serie("temp", n.inizio, fine), { unita: "°", zero: true, colore: "var(--notte)", coloreArea: "#4b5fa8", t0: n.inizio, t1: fine,
+      vuoto: "Le misure di questa notte non sono ancora sul telefono: collega il dispositivo." });
+    grafico(g("g-notte-ur"), serie("umid", n.inizio, fine), { unita: "%", segnaMin: false, span: 10, colore: "var(--blu)", coloreArea: "#3a7bd5", t0: n.inizio, t1: fine, h: 140 });
+  }
+  if (g("g-temp")) {
+    const dur = PERIODI_T[S.periodoT][1], da = dur ? adessoS() - dur : 0;
+    grafico(g("g-temp"), serie("temp", da), { unita: "°", segnaMax: true, zero: true, t0: dur ? da : undefined, t1: dur ? adessoS() : undefined });
+    grafico(g("g-ur"), serie("umid", da), { unita: "%", segnaMin: false, span: 10, colore: "var(--blu)", coloreArea: "#3a7bd5", h: 150, t0: dur ? da : undefined, t1: dur ? adessoS() : undefined });
+  }
+  if (g("g-press")) {
+    const dur = PERIODI_P[S.periodoP][1], da = adessoS() - dur;
+    grafico(g("g-press"), serie("press", da), { unita: " hPa", segnaMax: true, span: 2, colore: "var(--verde)", coloreArea: "#2f7d57", t0: da, t1: adessoS() });
+  }
+}
+
+// ------------------------------------------------------------ azioni
+document.addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-scheda],[data-az]");
+  if (!b) return;
+  if (b.dataset.scheda) { S.scheda = b.dataset.scheda; S.notteAperta = null; window.scrollTo(0, 0); disegna(); return; }
+  const az = b.dataset.az, val = b.dataset.val;
+  if (b.tagName === "SELECT") return;
+  if (az === "collega") collega(false);
+  else if (az === "demo") collega(true);
+  else if (az === "scollega") scollega();
+  else if (az === "sincronizza") { await sincronizza(); }
+  else if (az === "apri-notte") { S.scheda = "notti"; S.notteAperta = +b.dataset.inizio; window.scrollTo(0, 0); disegna(); }
+  else if (az === "chiudi-notte") { S.notteAperta = null; disegna(); }
+  else if (az === "periodo-t") { S.periodoT = val; disegna(); }
+  else if (az === "periodo-p") { S.periodoP = val; disegna(); }
+  else if (az === "modo-notte") comando("notte " + (S.info && S.info.notte ? "off" : "on"), S.info && S.info.notte ? "Modo notte spento" : "Modo notte acceso");
+  else if (az === "soglia") { const s = Math.round(((S.info ? S.info.soglia : 0) + parseFloat(val)) * 10) / 10; comando("soglia " + s, "Allarme freddo a " + f1(s) + "°"); }
+  else if (az === "buzzer") comando("buzzer " + val, "Buzzer " + val);
+  else if (az === "beep") comando("beep " + val);
+  else if (az === "quota") {
+    const q = parseInt(document.getElementById("quota").value, 10);
+    if (isNaN(q)) { toast("Scrivi la quota in metri"); return; }
+    comando("quota " + q, "Quota impostata a " + q + " m");
+  }
+  else if (az === "esporta") esporta();
+  else if (az === "cancella") {
+    if (!confirm("Cancello tutte le misure salvate sul telefono? Quelle ancora nel dispositivo si possono riscaricare.")) return;
+    await DB.svuota(["rec", "notti", "eventi", "meta"]); S.meta = {}; await caricaArchivio(); toast("Dati del telefono cancellati"); disegna();
+  }
+});
+document.addEventListener("change", ev => {
+  const b = ev.target.closest('[data-az="intervallo"]');
+  if (b && confirm("Cambiare l'intervallo azzera i grafici sullo schermo del dispositivo (l'archivio resta). Procedo?")) comando("intervallo " + b.value, "Intervallo cambiato");
+  else if (b) disegna();
+});
+
+async function esporta() {
+  const righe = ["data;ora;temperatura_C;umidita_%;pressione_hPa;modo_notte;simulato"];
+  S.rec.forEach(r => {
+    const d = new Date(r.t * 1000);
+    righe.push([d.getFullYear() + "-" + due(d.getMonth() + 1) + "-" + due(d.getDate()), ora(r.t),
+      r.temp == null ? "" : r.temp.toFixed(2).replace(".", ","), r.umid == null ? "" : r.umid.toFixed(1).replace(".", ","),
+      r.press == null ? "" : r.press.toFixed(1).replace(".", ","), r.flag & FLAG_MODO_NOTTE ? 1 : 0, r.flag & FLAG_SIM ? 1 : 0].join(";"));
+  });
+  const testo = righe.join("\n"), nome = "montagna-" + new Date().toISOString().slice(0, 10) + ".csv";
+  try {
+    const file = new File([testo], nome, { type: "text/csv" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; }
+  } catch (e) { if (e.name === "AbortError") return; }
+  try {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([testo], { type: "text/csv" })); a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    toast("File " + nome + " pronto");
+  } catch (e) {
+    try { await navigator.clipboard.writeText(testo); toast("CSV copiato negli appunti"); } catch (e2) { toast("Non riesco a esportare da questo browser"); }
+  }
+}
+
+// ------------------------------------------------------------ uso senza internet
+async function preparaOffline() {
+  if (!("serviceWorker" in navigator)) { S.offline = "no"; return; }
+  try {
+    await navigator.serviceWorker.register("sw.js");
+    await navigator.serviceWorker.ready;
+    S.offline = navigator.serviceWorker.controller ? "si" : "attesa";
+    navigator.serviceWorker.addEventListener("controllerchange", () => { S.offline = "si"; if (S.scheda === "altro") disegna(); });
+  } catch (e) { S.offline = "no"; }
+}
+
+// ------------------------------------------------------------ avvio
+(async () => {
+  await DB.apri();
+  await caricaArchivio();
+  if (S.meta.info) S.info = S.meta.info;
+  aggiornaStato(); disegna();
+  await preparaOffline();
+  if (S.scheda === "altro") disegna();
+  window.addEventListener("resize", () => { clearTimeout(window._rs); window._rs = setTimeout(disegna, 200); });
+})();
+</script>
+</body>
+</html>
