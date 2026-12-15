@@ -115,7 +115,8 @@ ol.passi { margin: 8px 0 0; padding-left: 20px; } ol.passi li { margin: 4px 0; }
 //  Parla con lo XIAO via Bluetooth (Nordic UART) usando gli stessi comandi
 //  della seriale. Tutti i dati restano sul telefono (IndexedDB).
 // =====================================================================
-const VERSIONE_APP = "1.0";
+const VERSIONE_APP = "1.0.1";
+const FIRMWARE_MINIMO = "1.1";
 const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";   // telefono -> XIAO
 const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";   // XIAO -> telefono
@@ -127,7 +128,15 @@ const S = {
   scheda: "adesso", collegamento: "off", info: null, infoT: 0,
   rec: [], notti: [], eventi: [], meta: {},
   periodoT: "7g", periodoP: "24h", notteAperta: null, scaricamento: null, offline: "verifica",
+  errore: null, registro: [], quotaBozza: "",
 };
+
+// Registro del collegamento (Altro -> Registro): cosa parte e cosa arriva
+function registra(s) {
+  const d = new Date();
+  S.registro.push(due(d.getHours()) + ":" + due(d.getMinutes()) + ":" + due(d.getSeconds()) + "  " + s);
+  if (S.registro.length > 120) S.registro.splice(0, S.registro.length - 120);
+}
 
 // ------------------------------------------------------------ formattazione
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
@@ -218,9 +227,16 @@ class Collegamento {
   constructor() { this.buf = ""; this.dec = new TextDecoder(); this.coda = Promise.resolve(); this.attesa = null; }
   riga(r) {
     r = r.replace(/\r$/, "");
-    if (!r || r.startsWith("Montagna pronta")) return;
+    if (!r) return;
+    if (!r.startsWith("#D ")) registra("← " + (r.length > 110 ? r.slice(0, 110) + "…" : r));
+    if (r.startsWith("Montagna pronta")) return;
     const a = this.attesa;
     if (!a) return;
+    if (r.startsWith("Comando sconosciuto")) {   // il dispositivo non conosce il comando: firmware vecchio
+      clearTimeout(a.timer); this.attesa = null;
+      a.ko(new Error("il dispositivo non conosce il comando '" + a.cmd + "': carica il firmware " + FIRMWARE_MINIMO + " o piu' nuovo"));
+      return;
+    }
     a.righe.push(r);
     if (a.fine(r)) { clearTimeout(a.timer); this.attesa = null; a.ok(a.righe); }
     else if (a.prog) a.prog(a.righe.length);
@@ -233,7 +249,11 @@ class Collegamento {
   // Manda un comando e raccoglie le righe finche' fine(riga) e' vera
   chiedi(cmd, fine = () => true, ms = 20000, prog = null) {
     const p = this.coda.then(() => new Promise((ok, ko) => {
-      this.attesa = { righe: [], fine, ok, ko, prog, timer: setTimeout(() => { this.attesa = null; ko(new Error("nessuna risposta a '" + cmd + "'")); }, ms) };
+      registra("→ " + cmd);
+      this.attesa = { cmd, righe: [], fine, ok, ko, prog, timer: setTimeout(() => {
+        this.attesa = null; registra("✗ nessuna risposta a '" + cmd + "' in " + ms / 1000 + " s");
+        ko(new Error("nessuna risposta a '" + cmd + "'"));
+      }, ms) };
       this.manda(cmd).catch(e => { clearTimeout(this.attesa && this.attesa.timer); this.attesa = null; ko(e); });
     }));
     this.coda = p.catch(() => {});
@@ -327,7 +347,7 @@ let link = null;
 async function collega(demo) {
   if (S.collegamento === "wait") return;
   if (!demo && !BT) { toast("Questo browser non ha il Bluetooth: apri la pagina con Bluefy"); return; }
-  S.collegamento = "wait"; aggiornaStato(); disegna();
+  S.collegamento = "wait"; S.errore = null; aggiornaStato(); disegna();
   try {
     link = demo ? new CollegamentoDemo() : new CollegamentoBT();
     await link.apri();
@@ -339,7 +359,9 @@ async function collega(demo) {
     if (link) link.chiudi();
     link = null; S.collegamento = "off"; aggiornaStato();
     const msg = String(e && e.message || e);
-    toast(/cancel/i.test(msg) ? "Collegamento annullato" : "Non riesco a collegarmi: " + msg);
+    registra("✗ collegamento: " + msg);
+    if (/cancel/i.test(msg)) toast("Collegamento annullato");
+    else S.errore = "Non riesco a collegarmi: " + msg;
   }
   disegna();
 }
@@ -400,12 +422,14 @@ async function sincronizza() {
     await setMeta("ultimoEvento", maxEv);
     await setMeta("ultimaSync", adessoS());
     await caricaArchivio();
-    S.scaricamento = null;
+    S.scaricamento = null; S.errore = null;
+    if (S.info && S.info.v && S.info.v < FIRMWARE_MINIMO) S.errore = "Il dispositivo ha il firmware " + S.info.v + ": per questa pagina serve il " + FIRMWARE_MINIMO + ".";
     toast(nuovi.length ? nuovi.length + " misure nuove scaricate" : "Tutto aggiornato");
   } catch (e) {
     console.error(e);
     S.scaricamento = null;
-    toast("Scaricamento interrotto: " + (e.message || e));
+    S.errore = "Scaricamento interrotto: " + (e.message || e);
+    registra("✗ " + S.errore);
   }
   disegna();
 }
@@ -427,7 +451,11 @@ async function comando(cmd, conferma) {
 // valori in diretta ogni 5 s mentre la pagina e' aperta
 setInterval(async () => {
   if (!link || S.scaricamento || document.hidden) return;
-  try { await chiediInfo(); if (S.scheda === "adesso") disegna(); } catch (e) {}
+  try {
+    await chiediInfo();
+    const a = document.activeElement;
+    if (S.scheda === "adesso" && !(a && a.tagName === "INPUT")) disegna();
+  } catch (e) {}
 }, 5000);
 
 // per non consumare batteria: chiusa la pagina, chiudo anche il Bluetooth
@@ -571,6 +599,8 @@ function cardScaricamento() {
 function vistaAdesso() {
   const i = S.info, collegato = !!link;
   let h = cardScaricamento();
+  if (S.errore) h += `<div class="avviso err"><b>Problema</b><br>${esc(S.errore)}<div class="tenue piccolo" style="margin-top:6px">I dettagli sono in Altro → Registro del collegamento.</div>
+    ${collegato ? '<button class="btn picc" style="margin-top:10px" data-az="sincronizza">Riprova</button>' : ""}</div>`;
   if (!collegato) {
     h += `<div class="card">
       <div class="medio" style="font-size:22px">Collega il dispositivo</div>
@@ -689,7 +719,7 @@ function vistaPressione() {
     <h2>Quota</h2><div class="card">
       <div class="riga"><span>Taratura</span><b>${i && i.quota != null ? f0(i.quota) + " m" : "non tarata"}</b></div>
       ${i && i.qst != null && link ? `<div class="riga"><span>Quota stimata adesso</span><b>~${f0(i.qst)} m</b></div>` : ""}
-      <div class="riga"><input class="campo" id="quota" type="number" inputmode="numeric" placeholder="metri">
+      <div class="riga"><input class="campo" id="quota" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="metri" value="${esc(S.quotaBozza)}">
       <button class="btn picc" data-az="quota" ${link ? "" : "disabled"}>Imposta quota</button></div>
       <div class="tenue piccolo" style="margin-top:8px">Scrivi la quota di dove sei adesso. Quando arriverà il GPS lo farà da solo.</div></div>`;
 }
@@ -699,6 +729,7 @@ function vistaAltro() {
   const soglia = i ? i.soglia : 0;
   let h = `<h2>Dispositivo</h2><div class="card">`;
   if (!c) h += `<div class="tenue">Collega il dispositivo per cambiare le impostazioni.</div>`;
+  else if (!i) h += `<div class="tenue">Il dispositivo è collegato ma non ha mandato il suo stato: guarda il registro qui sotto.</div>`;
   else h += `
     <div class="riga"><div><b>Allarme freddo</b><div class="tenue piccolo">Suona sotto questa temperatura</div></div>
       <div class="passo"><button data-az="soglia" data-val="-0.5">−</button><span>${f1(soglia)}°</span><button data-az="soglia" data-val="0.5">+</button></div></div>
@@ -729,7 +760,9 @@ function vistaAltro() {
   }[S.offline];
   h += `<h2>Senza internet</h2><div class="avviso ${off[0]}">${off[1]}</div>
     <div class="tenue piccolo">Per provarlo: con internet apri la pagina una volta, poi metti il telefono in modalità aereo lasciando acceso il Bluetooth, chiudi del tutto il browser e riaprilo.</div>
-    <div class="tenue piccolo" style="text-align:center;margin-top:18px">Montagna app ${VERSIONE_APP}</div>`;
+    <h2>Registro del collegamento</h2><div class="card"><details><summary class="tenue">Mostra (${S.registro.length} righe)</summary>
+    <pre style="white-space:pre-wrap;font-size:11px;line-height:1.35;margin:10px 0 0;max-height:320px;overflow:auto">${esc(S.registro.slice(-80).join("\n")) || "vuoto"}</pre></details></div>
+    <div class="tenue piccolo" style="text-align:center;margin-top:18px">Montagna app ${VERSIONE_APP} · serve firmware ${FIRMWARE_MINIMO} o più nuovo</div>`;
   return h;
 }
 
@@ -783,7 +816,9 @@ document.addEventListener("click", async ev => {
   else if (az === "beep") comando("beep " + val);
   else if (az === "quota") {
     const q = parseInt(document.getElementById("quota").value, 10);
-    if (isNaN(q)) { toast("Scrivi la quota in metri"); return; }
+    if (isNaN(q) || q < -400 || q > 8900) { toast("Scrivi la quota in metri"); return; }
+    document.getElementById("quota").blur();
+    S.quotaBozza = "";
     comando("quota " + q, "Quota impostata a " + q + " m");
   }
   else if (az === "esporta") esporta();
@@ -792,6 +827,7 @@ document.addEventListener("click", async ev => {
     await DB.svuota(["rec", "notti", "eventi", "meta"]); S.meta = {}; await caricaArchivio(); toast("Dati del telefono cancellati"); disegna();
   }
 });
+document.addEventListener("input", ev => { if (ev.target.id === "quota") S.quotaBozza = ev.target.value; });
 document.addEventListener("change", ev => {
   const b = ev.target.closest('[data-az="intervallo"]');
   if (b && confirm("Cambiare l'intervallo azzera i grafici sullo schermo del dispositivo (l'archivio resta). Procedo?")) comando("intervallo " + b.value, "Intervallo cambiato");
@@ -839,7 +875,17 @@ async function preparaOffline() {
   aggiornaStato(); disegna();
   await preparaOffline();
   if (S.scheda === "altro") disegna();
-  window.addEventListener("resize", () => { clearTimeout(window._rs); window._rs = setTimeout(disegna, 200); });
+  // La tastiera dell'iPhone fa scattare "resize": ridisegno solo se cambia la larghezza e nessuno sta scrivendo
+  let larghezza = window.innerWidth;
+  window.addEventListener("resize", () => {
+    clearTimeout(window._rs);
+    window._rs = setTimeout(() => {
+      const a = document.activeElement;
+      if (window.innerWidth === larghezza || (a && (a.tagName === "INPUT" || a.tagName === "SELECT"))) return;
+      larghezza = window.innerWidth;
+      disegna();
+    }, 200);
+  });
 })();
 </script>
 </body>

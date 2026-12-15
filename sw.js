@@ -1,6 +1,6 @@
 // Service worker: salva la pagina sul telefono per usarla senza internet.
 // Risponde subito con la copia salvata e intanto, se c'e' rete, la aggiorna.
-const CACHE = "montagna-1.0";
+const CACHE = "montagna-1.0.1";
 const FILE = ["./", "index.html", "manifest.webmanifest", "icona-192.png", "icona-512.png"];
 
 self.addEventListener("install", e => {
